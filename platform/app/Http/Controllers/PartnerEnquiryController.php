@@ -92,6 +92,7 @@ class PartnerEnquiryController extends Controller
                         'twitch_url' => $twitch, 'kick_url' => $kick,
                         'instagram_url' => $data['instagram_url'] ?? null,
                         'followers' => 0, 'average_viewers' => 0, 'audience_geos' => $data['audience_geos'],
+                        'niches' => $data['niches'] ?? [],
                         'vertical' => 'Gaming', 'rate' => 0, 'commercial_model' => 'Open',
                         'availability' => 'Open', 'status' => 'pending',
                     ] + $video);
@@ -103,7 +104,7 @@ class PartnerEnquiryController extends Controller
                     ]);
                 }
 
-                $enquiry = Arr::except($data, ['password', 'password_confirmation', 'verification_video', 'age_confirmed']);
+                $enquiry = Arr::except($data, ['password', 'password_confirmation', 'verification_video', 'age_confirmed', 'niches']);
                 PartnerEnquiry::create($enquiry + ['user_id' => $user->id, 'age_confirmed_at' => now()]);
                 return $user;
             });

@@ -17,11 +17,12 @@ class CreatorProfile extends Model
     public const NICHES = ['iGaming', 'Casino', 'Slots', 'Sports betting', 'Poker', 'Gaming', 'Esports', 'Crypto', 'Lifestyle'];
     public const AUDIENCE_COUNTRIES = ['Germany', 'Austria', 'Switzerland', 'France', 'Poland', 'Portugal', 'Spain', 'Italy', 'Netherlands', 'Belgium', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Ireland', 'United Kingdom', 'United States', 'Canada', 'Brazil', 'Mexico', 'Argentina', 'Chile', 'Colombia', 'Georgia', 'Turkey', 'Ukraine', 'Romania', 'Greece', 'Australia', 'New Zealand', 'India', 'Japan', 'South Korea', 'Philippines', 'Indonesia', 'United Arab Emirates', 'Saudi Arabia', 'South Africa', 'Hungary', 'Kyrgyzstan'];
 
-    protected $fillable = ['user_id', 'creator_type', 'public_name', 'country', 'language', 'platform', 'channel_url', 'twitch_url', 'kick_url', 'facebook_url', 'instagram_url', 'youtube_url', 'tiktok_url', 'verification_video_path', 'verification_video_original_name', 'verification_video_mime', 'verification_video_size', 'followers', 'average_viewers', 'audience_geos', 'vertical', 'rate', 'commercial_model', 'availability', 'bio', 'status', 'languages', 'platform_followers', 'niches', 'promotion_markets'];
+    protected $fillable = ['user_id', 'creator_type', 'public_name', 'country', 'language', 'platform', 'channel_url', 'twitch_url', 'kick_url', 'facebook_url', 'instagram_url', 'youtube_url', 'tiktok_url', 'verification_video_path', 'verification_video_original_name', 'verification_video_mime', 'verification_video_size', 'followers', 'average_viewers', 'audience_geos', 'vertical', 'rate', 'commercial_model', 'availability', 'bio', 'status', 'languages', 'platform_followers', 'niches', 'promotion_markets', 'historical_ftds', 'directory_platforms'];
+    protected $hidden = ['historical_ftds'];
 
     protected function casts(): array
     {
-        return ['audience_geos' => 'array', 'followers' => 'integer', 'average_viewers' => 'integer', 'rate' => 'decimal:2', 'verification_video_size' => 'integer', 'languages' => 'array', 'platform_followers' => 'array', 'niches' => 'array', 'promotion_markets' => 'array'];
+        return ['audience_geos' => 'array', 'followers' => 'integer', 'average_viewers' => 'integer', 'rate' => 'decimal:2', 'verification_video_size' => 'integer', 'languages' => 'array', 'platform_followers' => 'array', 'niches' => 'array', 'promotion_markets' => 'array', 'historical_ftds' => 'integer', 'directory_platforms' => 'array'];
     }
 
     protected static function booted(): void
@@ -31,7 +32,9 @@ class CreatorProfile extends Model
             // Discard an outdated breakdown when those legacy values are changed.
             if ($profile->exists && $profile->isDirty('language') && ! $profile->isDirty('languages')) $profile->languages = null;
             if ($profile->exists && $profile->isDirty(['platform', 'followers']) && ! $profile->isDirty('platform_followers')) $profile->platform_followers = null;
-            validator($profile->only(['languages', 'platform_followers', 'niches', 'promotion_markets']), [
+            $directoryData = $profile->only(['languages', 'platform_followers', 'niches', 'promotion_markets', 'directory_platforms']);
+            $directoryData['historical_ftds'] = $profile->getAttributes()['historical_ftds'] ?? null;
+            validator($directoryData, [
                 'languages' => ['nullable', 'array', 'max:12'],
                 'languages.*' => ['required', 'string', 'max:80', 'distinct:ignore_case'],
                 'platform_followers' => ['nullable', 'array:'.implode(',', array_keys(self::PLATFORM_FIELDS))],
@@ -40,6 +43,9 @@ class CreatorProfile extends Model
                 'niches.*' => ['required', 'distinct', \Illuminate\Validation\Rule::in(self::NICHES)],
                 'promotion_markets' => ['nullable', 'array', 'max:60'],
                 'promotion_markets.*' => ['required', 'string', 'max:80', 'distinct:ignore_case'],
+                'historical_ftds' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
+                'directory_platforms' => ['nullable', 'array', 'max:6'],
+                'directory_platforms.*' => ['required', 'distinct', \Illuminate\Validation\Rule::in(array_keys(self::PLATFORM_FIELDS))],
             ])->validate();
             if ($profile->isDirty('languages') && $profile->languages) $profile->language = $profile->languages[0];
             if ($profile->isDirty('platform_followers')) {
@@ -73,6 +79,16 @@ class CreatorProfile extends Model
             $channels[] = ['platform' => $platform, 'followers' => $count, 'url' => $url];
         }
         return $channels;
+    }
+
+    public function directoryDisplayPlatforms(): array
+    {
+        return $this->directory_platforms ?? ['Twitch', 'Kick'];
+    }
+
+    public function directoryVisibleChannels(): array
+    {
+        return array_values(array_filter($this->directoryChannels(), fn (array $channel) => in_array($channel['platform'], $this->directoryDisplayPlatforms(), true)));
     }
 
     public function scopeOnDirectoryPlatform(Builder $query, string $platform): Builder

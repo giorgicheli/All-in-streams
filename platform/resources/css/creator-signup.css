@@ -1,0 +1,42 @@
+html.site-redesign[data-color-theme] .theme-white .creator-signup-niches .choice-grid {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+html.site-redesign[data-color-theme] .theme-white .creator-signup-niches .choice-label {
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    min-height:40px;
+    padding:9px 12px;
+    border:0;
+    border-radius:10px;
+    background:var(--site-surface);
+    color:var(--site-muted);
+    box-shadow:none;
+    font-size:13px;
+    line-height:1.4;
+    white-space:nowrap;
+}
+html.site-redesign[data-color-theme] .theme-white .creator-signup-niches .choice-label:has(input:checked) {
+    color:var(--site-accent);
+    background:var(--site-accent-soft);
+}
+html.site-redesign[data-color-theme] .theme-white .creator-signup-niches .choice-label:has(input:focus-visible) {
+    outline:2px solid var(--site-accent);
+    outline-offset:3px;
+}
+html.site-redesign[data-color-theme] .theme-white .creator-signup-niches input[type=checkbox] {
+    appearance:auto;
+    display:inline-block;
+    flex:0 0 15px;
+    width:15px;
+    height:15px;
+    min-height:0;
+    margin:0;
+    padding:0;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    accent-color:var(--site-accent);
+}

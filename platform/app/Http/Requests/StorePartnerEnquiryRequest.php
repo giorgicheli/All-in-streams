@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\PartnerEnquiry;
 use App\Models\CreatorShowcase;
+use App\Models\CreatorProfile;
 use App\Rules\SocialProfileUrl;
 use App\Rules\StreamingChannelUrl;
 use App\Rules\TelegramHandle;
@@ -58,8 +59,10 @@ class StorePartnerEnquiryRequest extends FormRequest
                 $url = is_string($value) ? parse_url($value) : false;
                 if (!is_array($url) || isset($url['user']) || isset($url['pass']) || preg_match('/[\x00-\x20]/', $value)) $fail('Enter a company or agency website URL without login credentials.');
             }],
-            'audience_geos' => ['required', 'array', 'min:1', 'max:30'],
+            'audience_geos' => $creator ? ['required', 'array', 'list', 'size:3'] : ['required', 'array', 'min:1', 'max:30'],
             'audience_geos.*' => ['required', 'string', 'distinct:strict', Rule::in(PartnerEnquiry::countries())],
+            'niches' => $creator ? ['nullable', 'array', 'max:9'] : ['exclude'],
+            'niches.*' => $creator ? ['required', 'distinct', Rule::in(CreatorProfile::NICHES)] : ['exclude'],
             'streams' => $agency ? ['required', 'integer', 'min:1', 'max:10000'] : ['exclude'],
             'budget' => $creator ? ['exclude'] : array_merge($agency ? ['required'] : ['nullable'], $money),
             'currency' => array_merge($creator || $agency ? ['required'] : ['nullable', 'required_with:budget'], ['string', Rule::in(PartnerEnquiry::CURRENCIES)]),

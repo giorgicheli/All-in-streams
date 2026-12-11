@@ -31,7 +31,7 @@ class CreatorChannelsTest extends TestCase
             'password' => 'StrongChannel123!', 'password_confirmation' => 'StrongChannel123!',
             'twitch_url' => 'https://twitch.tv/Stream_Person/',
             'creator_type' => 'streamer', 'telegram' => '@stream_person',
-            'audience_geos' => ['Canada'], 'verification_video' => $this->creatorProofVideo(),
+            'audience_geos' => ['Canada', 'Germany', 'Portugal'], 'verification_video' => $this->creatorProofVideo(),
         ], $values);
     }
 

@@ -174,9 +174,18 @@
                         </section>
                         <section class="enquiry-form-section" aria-labelledby="enquiry-audience-title">
                             <h2 id="enquiry-audience-title">Your audience</h2>
-                            <p class="enquiry-help">Choose every country your audience comes from.</p>
-                            <x-audience-picker :countries="$countries" :selected="$selectedGeos"/>
+                            <x-main-audience-geos :countries="$countries" :selected="$selectedGeos" id-prefix="enquiry"/>
                             @error('audience_geos')<p class="enquiry-error">{{ $message }}</p>@enderror
+                            <fieldset class="enquiry-field creator-signup-niches" style="margin-top:20px">
+                                <legend class="enquiry-group-label">Content categories</legend>
+                                <div class="choice-grid" style="margin-top:10px">
+                                    @foreach(\App\Models\CreatorProfile::NICHES as $niche)
+                                        <label class="choice-label"><input type="checkbox" name="niches[]" value="{{ $niche }}" @checked(is_array(old('niches')) && in_array($niche, old('niches'), true))><span>{{ $niche }}</span></label>
+                                    @endforeach
+                                </div>
+                                @error('niches')<p class="enquiry-error">{{ $message }}</p>@enderror
+                                @error('niches.*')<p class="enquiry-error">{{ $message }}</p>@enderror
+                            </fieldset>
                         </section>
                         <section class="enquiry-form-section" aria-labelledby="enquiry-rates-title">
                             <h2 id="enquiry-rates-title">Your rates</h2>

@@ -63,14 +63,19 @@
                             <p class="field-help mb-5">Add at least one social profile. Your links are visible only to you and the All In Streams team.</p>
                         </div>
                         <fieldset class="form-field">
-                            <legend class="field-label">Which countries does your audience come from?</legend>
-                            <div class="choice-grid" style="max-height:180px;overflow-y:auto">
-                                @foreach(\App\Models\CreatorProfile::AUDIENCE_COUNTRIES as $geo)
-                                <label class="choice-label"><input type="checkbox" name="audience_geos[]" value="{{ $geo }}" @checked(in_array($geo, old('audience_geos', []), true)) :disabled="kind !== 'creator'"><span>{{ $geo }}</span></label>
+                            <legend class="field-label">Your main audience markets</legend>
+                            <x-main-audience-geos :countries="\App\Models\PartnerEnquiry::countries()" :selected="old('audience_geos', [])" id-prefix="register" :registration="true"/>
+                            @error('audience_geos')<span class="field-error">{{ $message }}</span>@enderror
+                        </fieldset>
+                        <fieldset class="form-field creator-signup-niches">
+                            <legend class="field-label">Content categories</legend>
+                            <div class="choice-grid">
+                                @foreach(\App\Models\CreatorProfile::NICHES as $niche)
+                                    <label class="choice-label"><input type="checkbox" name="niches[]" value="{{ $niche }}" @checked(is_array(old('niches')) && in_array($niche, old('niches'), true)) :disabled="kind !== 'creator'"><span>{{ $niche }}</span></label>
                                 @endforeach
                             </div>
-                            @error('audience_geos')<span class="field-error">Choose at least one audience country.</span>@enderror
-                            @error('audience_geos.*')<span class="field-error">{{ $message }}</span>@enderror
+                            @error('niches')<span class="field-error">{{ $message }}</span>@enderror
+                            @error('niches.*')<span class="field-error">{{ $message }}</span>@enderror
                         </fieldset>
                         <div class="form-field">
                             <label for="verification_video">Profile and audience verification video</label>

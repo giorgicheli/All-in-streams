@@ -35,6 +35,7 @@
 @import './network-story-transition.css';
 @import './contact.css';
 @import './color-themes.css';
+@import './creator-signup.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

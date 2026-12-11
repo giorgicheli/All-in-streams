@@ -113,6 +113,40 @@ class CreatorDirectoryTest extends TestCase
         foreach ($profile->directoryChannels() as $channel) $this->assertNull($channel['url']);
     }
 
+    public function test_staff_chooses_display_platforms_without_removing_links_or_matching_data(): void
+    {
+        $profile = $this->creator(['creator_type' => 'both', 'instagram_url' => 'https://www.instagram.com/private_creator', 'tiktok_url' => 'https://www.tiktok.com/@private_creator', 'historical_ftds' => 85]);
+        $this->assertSame(['Twitch'], array_column($profile->directoryVisibleChannels(), 'platform'));
+        $this->assertArrayNotHasKey('historical_ftds', $profile->toArray());
+        $this->staff();
+        Livewire::test(ManageCreators::class)->callTableAction('edit', $profile, data: [
+            'directory_platforms' => ['Twitch', 'Kick', 'TikTok'], 'historical_ftds' => 127,
+        ])->assertHasNoActionErrors();
+        $profile->refresh();
+        $this->assertSame(127, $profile->historical_ftds);
+        $this->assertSame(['Twitch', 'TikTok'], array_column($profile->directoryVisibleChannels(), 'platform'));
+        $this->assertSame('https://www.instagram.com/private_creator', $profile->instagram_url);
+        $this->assertTrue(CreatorProfile::onDirectoryPlatform('Instagram')->whereKey($profile)->exists());
+        $profile->update(['directory_platforms' => []]);
+        $this->assertSame([], $profile->directoryVisibleChannels());
+        $this->assertNotEmpty($profile->directoryChannels());
+    }
+
+    public function test_ftds_are_staff_only_and_hidden_by_default_in_the_directory(): void
+    {
+        $profile = $this->creator(['historical_ftds' => 87531]);
+        $this->staff();
+        Livewire::test(ManageCreators::class)->assertSee('Reveal')->assertSee('x-show="revealed" x-cloak', false)
+            ->assertSee('87,531')->assertDontSee('From / stream')->assertDontSee('From / collaboration');
+        auth()->logout();
+        $this->get('/')->assertOk()->assertDontSee('87,531')->assertDontSee('87531');
+        foreach ([-1, 1.5, 'not a count'] as $invalid) {
+            try { $profile->fresh()->update(['historical_ftds' => $invalid]); $this->fail('An invalid FTD total was accepted.'); }
+            catch (ValidationException $exception) { $this->assertArrayHasKey('historical_ftds', $exception->errors()); }
+        }
+        $this->assertSame(87531, $profile->fresh()->historical_ftds);
+    }
+
     public function test_legacy_and_secondary_channel_links_remain_searchable_by_platform(): void
     {
         $primary = $this->creator();

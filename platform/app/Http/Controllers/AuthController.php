@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\CreatorProfile;
+use App\Models\PartnerEnquiry;
 use App\Rules\SocialProfileUrl;
 use App\Rules\StreamingChannelUrl;
 use App\Rules\TelegramHandle;
@@ -62,8 +64,10 @@ class AuthController extends Controller
             'instagram_url' => $influencer ? ['nullable', 'required_without_all:facebook_url,youtube_url,tiktok_url', 'string', 'max:255', new SocialProfileUrl('Instagram')] : ['exclude'],
             'youtube_url' => $influencer ? ['nullable', 'required_without_all:facebook_url,instagram_url,tiktok_url', 'string', 'max:255', new SocialProfileUrl('YouTube')] : ['exclude'],
             'tiktok_url' => $influencer ? ['nullable', 'required_without_all:facebook_url,instagram_url,youtube_url', 'string', 'max:255', new SocialProfileUrl('TikTok')] : ['exclude'],
-            'audience_geos' => $creator ? ['required', 'array', 'min:1', 'max:30'] : ['exclude'],
-            'audience_geos.*' => $creator ? ['required', 'string', 'max:80', 'distinct'] : ['exclude'],
+            'audience_geos' => $creator ? ['required', 'array', 'list', 'size:3'] : ['exclude'],
+            'audience_geos.*' => $creator ? ['required', 'string', 'distinct:strict', \Illuminate\Validation\Rule::in(PartnerEnquiry::countries())] : ['exclude'],
+            'niches' => $creator ? ['nullable', 'array', 'max:9'] : ['exclude'],
+            'niches.*' => $creator ? ['required', 'distinct', \Illuminate\Validation\Rule::in(CreatorProfile::NICHES)] : ['exclude'],
             'verification_video' => $creator ? ['required', ...app(CreatorProofVideo::class)->rules()] : ['exclude'],
         ]);
         $data['telegram'] = TelegramHandle::canonicalize($data['telegram']);
@@ -85,6 +89,7 @@ class AuthController extends Controller
                     'channel_url' => $streamer ? ($twitch ?: $kick) : $social[$primarySocial],
                     'twitch_url' => $twitch, 'kick_url' => $kick,
                     'followers' => 0, 'average_viewers' => 0, 'audience_geos' => array_values(array_map('trim', $data['audience_geos'])),
+                    'niches' => $data['niches'] ?? [],
                     'vertical' => 'Gaming', 'rate' => 0, 'commercial_model' => 'Open',
                     'availability' => 'Open', 'status' => 'draft',
                 ] + $social + $video);

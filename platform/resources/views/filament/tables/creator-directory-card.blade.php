@@ -6,11 +6,11 @@
     <dl class="creator-directory-card-metrics">
         <div><dt>Total followers</dt><dd>{{ number_format($profile->followers) }}</dd></div>
         <div><dt>Avg. live viewers</dt><dd>{{ $profile->creator_type === 'influencer' && ! $profile->average_viewers ? '—' : number_format($profile->average_viewers) }}</dd></div>
-        <div><dt>{{ $profile->creator_type === 'influencer' ? 'From / collaboration' : 'From / stream' }}</dt><dd>€{{ number_format((float) $profile->rate, 2) }}</dd></div>
+        <div><dt>FTDs</dt><dd>@include('filament.tables.creator-directory-ftds')</dd></div>
     </dl>
     <div class="creator-directory-tags">@foreach($profile->directoryNiches() as $niche)<span>{{ $niche }}</span>@endforeach</div>
     <dl class="creator-directory-card-facts">
-        <div><dt>Audience</dt><dd>{{ implode(', ', $profile->audience_geos ?? []) ?: 'Not provided' }}</dd></div>
+        <div><dt>Main GEOs</dt><dd>{{ implode(', ', $profile->audience_geos ?? []) ?: 'Not provided' }}</dd></div>
         <div><dt>Promotion markets</dt><dd>{{ implode(', ', $profile->promotion_markets ?? []) ?: 'Not set' }}</dd></div>
         <div><dt>Availability</dt><dd>{{ $profile->availability }}</dd></div>
         <div><dt>Profile status</dt><dd>{{ ucfirst($profile->status) }}</dd></div>

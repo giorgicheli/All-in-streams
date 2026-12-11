@@ -32,5 +32,11 @@
     .creator-directory-card-facts{display:flex;flex-direction:column;gap:9px}
     .creator-directory-card-facts>div{display:grid;grid-template-columns:108px minmax(0,1fr);gap:10px}
     .creator-directory-card-facts dd{font-size:12px;color:#e4e4e7;overflow-wrap:anywhere;line-height:1.5}
+    .creator-directory-ftds{display:flex;align-items:center;gap:12px;min-width:100px}
+    .creator-directory-ftds-mask{filter:blur(3px);font-size:23px;letter-spacing:3px;user-select:none}
+    .creator-directory-ftds strong{color:#f4f4f5;font-size:16px;font-weight:600}
+    .creator-directory-ftds button{display:inline-flex;align-items:center;gap:5px;padding:7px 0;background:transparent;border:0;color:#c5f65c;font-size:11px;cursor:pointer}
+    .creator-directory-ftds button:focus-visible{outline:2px solid #c5f65c;outline-offset:3px;border-radius:3px}
+    .creator-directory-ftds-unknown,.creator-directory-platforms-hidden{font-size:12px;font-weight:400;color:#a1a1aa}
     @media(max-width:600px){.creator-directory-card-facts>div{grid-template-columns:96px minmax(0,1fr)}}
 </style>

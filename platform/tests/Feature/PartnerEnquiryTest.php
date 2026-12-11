@@ -47,19 +47,30 @@ class PartnerEnquiryTest extends TestCase
         $data = [
             'submission_key' => (string) Str::uuid(), 'kind' => 'creator', 'creator_type' => $type,
             'email' => 'creator-'.$type.'@example.test', 'password' => 'StrongPassword123!', 'password_confirmation' => 'StrongPassword123!', 'verification_video' => $this->creatorProofVideo(), 'name' => 'Creator Contact', 'telegram' => 'https://t.me/creator_contact', 'age_confirmed' => '1',
-            'audience_geos' => ['Canada', 'Kyrgyzstan'], 'currency' => 'EUR',
+            'audience_geos' => ['Canada', 'Kyrgyzstan', 'Portugal'], 'currency' => 'EUR',
         ];
         if (in_array($type, ['streamer', 'both'], true)) $data += ['twitch_url' => 'https://twitch.tv/Creator_Test', 'stream_rate' => '500'];
         if (in_array($type, ['influencer', 'both'], true)) $data += ['instagram_url' => 'https://instagram.com/Creator.Test', 'story_rate' => '100.50', 'reel_rate' => '300'];
         return array_replace($data, $changes);
     }
 
-    public function test_creator_signup_keeps_every_selected_audience_country(): void
+    public function test_creator_signup_keeps_the_three_main_audience_countries_in_order(): void
     {
-        $countries = ['Canada', 'Portugal', 'Germany', 'Kyrgyzstan'];
+        $countries = ['Canada', 'Portugal', 'Germany'];
         $this->post('/talk-to-us', $this->creator('both', ['audience_geos' => $countries]))->assertRedirect('/account/pending');
         $this->assertSame($countries, PartnerEnquiry::sole()->audience_geos);
         $this->assertSame($countries, User::sole()->creatorProfile->audience_geos);
+    }
+
+    public function test_creator_enquiry_rejects_missing_or_extra_main_geos_and_preserves_content_categories(): void
+    {
+        foreach ([['Canada', 'Germany'], ['Canada', 'Germany', 'Portugal', 'Spain']] as $countries) {
+            $this->post('/talk-to-us', $this->creator('both', ['audience_geos' => $countries]))->assertSessionHasErrors('audience_geos');
+            $this->assertDatabaseCount('users', 0);
+        }
+        $this->post('/talk-to-us', $this->creator('both', ['niches' => ['Casino', 'Gaming', 'Slots']]))
+            ->assertSessionHasNoErrors()->assertRedirect('/account/pending');
+        $this->assertSame(['Casino', 'Gaming', 'Slots'], User::sole()->creatorProfile->niches);
     }
 
     public function test_generic_contact_entry_asks_for_a_role_before_showing_signup(): void
@@ -176,7 +187,7 @@ class PartnerEnquiryTest extends TestCase
             $this->assertSame('0.00', $profile->rate);
             Storage::disk('local')->assertExists($profile->verification_video_path);
             $this->assertSame($type === 'influencer' ? 'Instagram' : 'Twitch', $profile->platform);
-            $this->assertSame(['Canada', 'Kyrgyzstan'], $record->audience_geos);
+            $this->assertSame(['Canada', 'Kyrgyzstan', 'Portugal'], $record->audience_geos);
             $this->assertSame($type === 'influencer' ? null : 'https://www.twitch.tv/creator_test', $record->twitch_url);
             $this->assertSame($type === 'streamer' ? null : 'https://www.instagram.com/creator.test', $record->instagram_url);
             $this->assertSame($type === 'influencer' ? null : '500.00', $record->stream_rate);

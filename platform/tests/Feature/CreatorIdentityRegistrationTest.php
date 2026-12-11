@@ -32,7 +32,7 @@ class CreatorIdentityRegistrationTest extends TestCase
         return array_replace([
             'name' => 'Social Creator', 'email' => 'social@example.test', 'role' => 'creator', 'creator_type' => 'influencer',
             'password' => 'StrongPassword123!', 'password_confirmation' => 'StrongPassword123!', 'telegram' => 'https://t.me/Social_Creator',
-            'instagram_url' => 'https://instagram.com/Social.Creator/', 'audience_geos' => ['Canada', 'United States'], 'verification_video' => $this->creatorProofVideo(),
+            'instagram_url' => 'https://instagram.com/Social.Creator/', 'audience_geos' => ['Canada', 'United States', 'Germany'], 'verification_video' => $this->creatorProofVideo(),
         ], $values);
     }
 
@@ -47,7 +47,7 @@ class CreatorIdentityRegistrationTest extends TestCase
         $this->assertSame('influencer', $profile->creator_type);
         $this->assertSame('https://www.instagram.com/social.creator', $profile->instagram_url);
         $this->assertSame('Facebook', $profile->platform);
-        $this->assertSame(['Canada', 'United States'], $profile->audience_geos);
+        $this->assertSame(['Canada', 'United States', 'Germany'], $profile->audience_geos);
         $this->assertNull($profile->twitch_url);
         Storage::disk('local')->assertExists($profile->verification_video_path);
         $this->assertStringStartsWith('creator-proof/', $profile->verification_video_path);
@@ -60,6 +60,21 @@ class CreatorIdentityRegistrationTest extends TestCase
         $this->post('/register', $this->registration(['instagram_url' => '', 'twitch_url' => 'https://twitch.tv/streamer']))->assertSessionHasErrors(['facebook_url', 'instagram_url', 'youtube_url', 'tiktok_url']);
         $this->assertDatabaseCount('users', 0);
         $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_signup_requires_three_distinct_supported_geos_and_keeps_categories(): void
+    {
+        foreach ([['Canada'], ['Canada', 'Germany'], ['Canada', 'Germany', 'Portugal', 'Spain'], ['Canada', 'Canada', 'Germany'], ['Canada', 'Germany', 'Unknown market']] as $geos) {
+            $this->post('/register', $this->registration(['audience_geos' => $geos]))->assertSessionHasErrors();
+            $this->assertDatabaseCount('users', 0);
+        }
+        $this->post('/register', $this->registration(['audience_geos' => ['Portugal', 'Canada', 'Germany'], 'niches' => ['Casino', 'Gaming', 'Slots'], 'historical_ftds' => 999, 'directory_platforms' => ['Instagram']]))
+            ->assertSessionHasNoErrors()->assertRedirect('/account/pending');
+        $profile = User::sole()->creatorProfile;
+        $this->assertSame(['Portugal', 'Canada', 'Germany'], $profile->audience_geos);
+        $this->assertSame(['Casino', 'Gaming', 'Slots'], $profile->niches);
+        $this->assertNull($profile->historical_ftds);
+        $this->assertNull($profile->directory_platforms);
     }
 
     public function test_streamer_cannot_register_using_only_a_social_profile(): void

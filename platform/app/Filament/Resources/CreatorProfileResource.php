@@ -22,6 +22,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Grid;
@@ -87,11 +88,19 @@ class CreatorProfileResource extends ManagedResource
                         if ($counts) $set('followers', array_sum($counts));
                     }), array_keys(CreatorProfile::PLATFORM_FIELDS)),
             ])->columns(3)->columnSpanFull(),
+            Section::make('Platforms shown in the directory')->description('Display controls only. Hiding a platform retains its channel link, follower data and matching filters.')->schema([
+                CheckboxList::make('directory_platforms')->label('Visible platforms')->options(array_combine(array_keys(CreatorProfile::PLATFORM_FIELDS), array_keys(CreatorProfile::PLATFORM_FIELDS)))
+                    ->columns(3)->default(['Twitch', 'Kick'])
+                    ->afterStateHydrated(fn (CheckboxList $component, ?CreatorProfile $record) => $component->state($record?->directoryDisplayPlatforms() ?? ['Twitch', 'Kick'])),
+            ])->columnSpanFull(),
             Section::make('Audience and partnerships')->schema([
                 TextInput::make('followers')->label('Total followers')->numeric()->integer()->minValue(0)->maxValue(12884901882)->required()
                     ->readOnly(fn (Get $get) => count(array_filter($get('platform_followers') ?? [], fn ($count) => is_numeric($count))) > 0)
                     ->helperText('Calculated from the platform breakdown when counts are entered; otherwise the existing total is retained.'),
                 TextInput::make('average_viewers')->label('Average live viewers')->numeric()->integer()->minValue(0)->maxValue(2147483647)->required()->helperText('Use 0 when no live-viewer figure has been supplied.'),
+                TextInput::make('historical_ftds')->label('Historical FTDs')->numeric()->integer()->nullable()->minValue(0)->maxValue(2147483647)
+                    ->afterStateHydrated(fn (TextInput $component, ?CreatorProfile $record) => $component->state($record?->historical_ftds))
+                    ->helperText('First-time depositors from past campaigns. Staff-only; masked in the directory until revealed. Leave empty if not supplied.'),
                 TagsInput::make('audience_geos')->label('Audience GEOs')->placeholder('Add a country')->required(),
                 Select::make('niches')->label('Content niches')->multiple()->options(array_combine(CreatorProfile::NICHES, CreatorProfile::NICHES))->maxItems(9)->searchable(),
                 TagsInput::make('promotion_markets')->label('Promotion markets')->placeholder('Add a country')->rules(['array', 'max:60'])
@@ -114,10 +123,11 @@ class CreatorProfileResource extends ManagedResource
             ViewColumn::make('public_name')->label('Creator')->view('filament.tables.creator-directory-identity')->searchable()->sortable(),
             TextColumn::make('country')->label('Location')->searchable()->sortable(),
             TextColumn::make('language')->label('Languages')->state(fn (CreatorProfile $record) => $record->directoryLanguages())->badge(),
-            ViewColumn::make('platform')->label('Platforms')->view('filament.tables.creator-directory-platforms'),
+            ViewColumn::make('platform')->label('Platforms')->view('filament.tables.creator-directory-platforms')->disabledClick(),
             TextColumn::make('followers')->label('Total followers')->numeric()->sortable(),
             TextColumn::make('average_viewers')->label('Avg. live viewers')->formatStateUsing(fn ($state, CreatorProfile $record) => $record->creator_type === 'influencer' && ! $state ? '—' : number_format($state))->sortable(),
-            TextColumn::make('rate')->money('EUR')->sortable()->label(static::creatorType() === 'streamer' ? 'From / stream' : 'From / collaboration'),
+            ViewColumn::make('historical_ftds')->label('FTDs')->view('filament.tables.creator-directory-ftds')->sortable()->disabledClick(),
+            TextColumn::make('rate')->money('EUR')->sortable()->label('Internal starting rate')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('niches')->label('Niches')->state(fn (CreatorProfile $record) => $record->directoryNiches())->badge(),
             TextColumn::make('promotion_markets')->label('Promotion markets')->badge()->placeholder('Not set'),
             TextColumn::make('audience_geos')->label('Audience countries')->badge()->separator(',')->toggleable(isToggledHiddenByDefault: true),
@@ -127,13 +137,14 @@ class CreatorProfileResource extends ManagedResource
         ];
         if ($cards) {
             foreach ($columns as $column) $column->hidden();
-            $columns[] = Stack::make([ViewColumn::make('directory_profile')->view('filament.tables.creator-directory-card')->searchable(['public_name'])]);
+            $columns[] = Stack::make([ViewColumn::make('directory_profile')->view('filament.tables.creator-directory-card')->searchable(['public_name'])->disabledClick()]);
         }
         return $table
+            ->recordAction(null)->recordUrl(null)
             ->heading(fn ($livewire) => number_format($livewire->getFilteredTableQuery()->count()).' '.(static::creatorType() === 'streamer' ? 'streamers' : 'influencers'))
             ->defaultSort($cards ? function (Builder $query, $livewire): Builder {
                 $column = $livewire->getTableSortColumn();
-                if (! in_array($column, ['public_name', 'country', 'followers', 'average_viewers', 'rate'], true)) return $query->orderByDesc('created_at');
+                if (! in_array($column, ['public_name', 'country', 'followers', 'average_viewers', 'rate', 'historical_ftds'], true)) return $query->orderByDesc('created_at');
                 return $query->orderBy($column, $livewire->getTableSortDirection() === 'asc' ? 'asc' : 'desc');
             } : 'created_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->with('user'))
