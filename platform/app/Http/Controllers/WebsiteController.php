@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\SiteContent;
 use App\Models\PublicCampaignResult;
 use App\Models\CreatorShowcase;
+use App\Support\SiteContentDefaults;
 use Illuminate\Http\Request;
 
 class WebsiteController extends Controller
@@ -40,6 +41,11 @@ class WebsiteController extends Controller
         return view('site.legal', ['page' => $content->getPublished('terms'), 'site' => $content->getPublished('settings')]);
     }
 
+    public function creatorTerms(SiteContent $content)
+    {
+        return view('site.legal', ['page' => $content->getPublished('creator-terms'), 'site' => $content->getPublished('settings')]);
+    }
+
     public function preview(Request $request, string $page, SiteContent $content)
     {
         abort_unless($request->user()?->role === 'admin', 403);
@@ -47,7 +53,7 @@ class WebsiteController extends Controller
         $request->attributes->set('website.settings', $site);
         $request->attributes->set('website.preview', true);
         $target = $request->query('view', 'home');
-        $view = in_array($page, ['privacy', 'terms'], true)
+        $view = array_key_exists($page, SiteContentDefaults::LEGAL_PAGES)
             ? view('site.legal', ['page' => $content->getDraft($page), 'site' => $site])
             : (in_array($target, ['login', 'register'], true)
                 ? view('auth.'.$target)

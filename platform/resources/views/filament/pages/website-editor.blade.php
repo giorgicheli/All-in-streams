@@ -20,8 +20,9 @@
             <div class="website-editor-tabs" role="group" aria-label="Website content">
                 <x-filament::button wire:click="selectPage('home')" :color="$editingPage === 'home' ? 'primary' : 'gray'">Home page</x-filament::button>
                 <x-filament::button wire:click="selectPage('settings')" :color="$editingPage === 'settings' ? 'primary' : 'gray'">Site settings</x-filament::button>
-                <x-filament::button wire:click="selectPage('privacy')" :color="$editingPage === 'privacy' ? 'primary' : 'gray'">Privacy policy</x-filament::button>
-                <x-filament::button wire:click="selectPage('terms')" :color="$editingPage === 'terms' ? 'primary' : 'gray'">Terms & conditions</x-filament::button>
+                @foreach(\App\Support\SiteContentDefaults::LEGAL_PAGES as $slug => $label)
+                    <x-filament::button wire:click="selectPage('{{ $slug }}')" :color="$editingPage === $slug ? 'primary' : 'gray'">{{ $label }}</x-filament::button>
+                @endforeach
             </div>
             <div class="website-editor-actions">
                 <x-filament::button color="gray" icon="heroicon-o-eye" wire:click="saveDraft" wire:loading.attr="disabled">Save draft & preview</x-filament::button>

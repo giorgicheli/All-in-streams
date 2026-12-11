@@ -73,8 +73,9 @@ class WebsiteRenderingTest extends TestCase
     public function test_footer_has_legal_links_without_removed_slogans_or_replaced_asset_credits(): void
     {
         $this->get('/')->assertOk()->assertSee('Germany')->assertSee('Portugal')
-            ->assertSee(route('privacy'))->assertSee(route('terms'))
+            ->assertSee(route('privacy'))->assertSee(route('terms'))->assertSee(route('creator-terms'))
             ->assertSee('Privacy policy')->assertSee('Terms &amp; conditions', false)
+            ->assertSeeInOrder(['Privacy policy', 'Terms &amp; conditions', 'Creator partnership terms'], false)
             ->assertDontSee('Local voices. Global ambition')->assertDontSee('Flags designed by')
             ->assertDontSee('Flaticon')->assertDontSee('Freepik');
     }
@@ -131,7 +132,7 @@ class WebsiteRenderingTest extends TestCase
             '/talk-to-us?type=creator&creator_type=influencer',
             '/talk-to-us?type=creator&creator_type=both',
             '/forgot-password', '/reset-password/'.str_repeat('a', 64).'?email=qa@example.test',
-            '/privacy-policy', '/terms-and-conditions', '/contact'];
+            '/privacy-policy', '/terms-and-conditions', '/creator-partnership-terms', '/contact'];
 
         foreach ($routes as $route) {
             $document = new \DOMDocument();

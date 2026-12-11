@@ -6,6 +6,7 @@ use InvalidArgumentException;
 
 class SiteContentDefaults
 {
+    public const LEGAL_PAGES = ['privacy' => 'Privacy policy', 'terms' => 'Terms & conditions', 'creator-terms' => 'Creator partnership terms'];
     public const BLOCK_TYPES = ['hero', 'geo_strip', 'audiences', 'industries', 'process', 'results', 'faq', 'cta'];
     public const ICONS = ['arrow', 'right', 'left', 'grid', 'briefcase', 'file', 'users', 'user', 'shield', 'check', 'plus', 'close', 'globe', 'game', 'trophy', 'target', 'layers', 'clock', 'message', 'chart', 'wallet', 'star', 'logout', 'menu', 'lock', 'chevron', 'download', 'spark', 'mail', 'eye', 'calendar'];
 
@@ -16,6 +17,7 @@ class SiteContentDefaults
             'settings' => self::settings(),
             'privacy' => self::privacy(),
             'terms' => self::terms(),
+            'creator-terms' => self::creatorTerms(),
             default => throw new InvalidArgumentException('Unknown website content page.'),
         };
     }
@@ -139,7 +141,7 @@ class SiteContentDefaults
                 ['label' => 'For creators', 'description' => 'Join our creator network', 'url' => '/talk-to-us?type=creator'],
             ],
             'header' => ['sign_in_label' => 'Sign in', 'workspace_label' => 'Your workspace', 'cta_label' => 'Register', 'cta_url' => '/talk-to-us'],
-            'footer' => ['tagline' => 'Creator partnerships. Managed end to end.', 'copyright' => 'All rights reserved.', 'sign_in_label' => 'Sign in', 'contact_label' => 'Contact', 'privacy_label' => 'Privacy policy', 'terms_label' => 'Terms & conditions'],
+            'footer' => ['tagline' => 'Creator partnerships. Managed end to end.', 'copyright' => 'All rights reserved.', 'sign_in_label' => 'Sign in', 'contact_label' => 'Contact', 'privacy_label' => 'Privacy policy', 'terms_label' => 'Terms & conditions', 'creator_terms_label' => 'Creator partnership terms'],
             'contact' => [
                 'page_title' => 'Contact', 'eyebrow' => 'LET’S BUILD TOGETHER', 'title' => "Ready to scale\nyour iGaming brand?",
                 'description' => 'Tell us about your goals and our team will get back to you shortly.',
@@ -246,5 +248,10 @@ class SiteContentDefaults
             'title' => 'Terms & conditions',
             'body' => ['type' => 'doc', 'content' => []],
         ];
+    }
+
+    public static function creatorTerms(): array
+    {
+        return json_decode(file_get_contents(resource_path('legal/creator-terms.json')), true, flags: JSON_THROW_ON_ERROR);
     }
 }

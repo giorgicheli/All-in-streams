@@ -17,6 +17,8 @@ class LegalPagesTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const ROUTES = ['privacy' => '/privacy-policy', 'terms' => '/terms-and-conditions', 'creator-terms' => '/creator-partnership-terms'];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -57,7 +59,7 @@ class LegalPagesTest extends TestCase
     public function test_visual_editor_supports_private_draft_preview_publish_and_revision_restore_for_each_policy(): void
     {
         $this->staff();
-        foreach (['privacy' => '/privacy-policy', 'terms' => '/terms-and-conditions'] as $slug => $url) {
+        foreach (self::ROUTES as $slug => $url) {
             $text = 'Private policy draft '.$slug;
             $editor = Livewire::test(WebsiteEditor::class)->call('selectPage', $slug)
                 ->assertSchemaComponentExists('body')->set('data.body', $this->document($text))
@@ -70,11 +72,32 @@ class LegalPagesTest extends TestCase
             $page = SitePage::where('slug', $slug)->sole();
             $baseline = $page->revisions()->oldest('id')->firstOrFail();
             $editor->set('revisionId', (string)$baseline->id)->call('restoreRevision')->assertHasNoErrors();
-            $this->assertSame([], app(SiteContent::class)->getDraft($slug)['body']['content']);
+            $this->assertSame(SiteContentDefaults::for($slug)['body'], app(SiteContent::class)->getDraft($slug)['body']);
             $this->get($url)->assertOk()->assertSee($text);
             $editor->call('publish')->assertHasNoErrors();
             $this->get($url)->assertOk()->assertDontSee($text);
         }
+    }
+
+    public function test_creator_terms_publish_the_supplied_document_without_changing_its_wording_or_creating_records(): void
+    {
+        $page = SiteContentDefaults::for('creator-terms');
+        $this->assertSame($page, app(SiteContent::class)->validate('creator-terms', $page));
+        $response = $this->get('/creator-partnership-terms')->assertOk()
+            ->assertSee('Creator Partnership Terms &amp; Conditions', false)
+            ->assertSee('Removal requests will be processed within 72 hours')
+            ->assertSee('9. Fraud Prevention, Suspension &amp; Termination', false);
+        $document = new \DOMDocument();
+        $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(9, $xpath->query('//article//h2')->length);
+        $this->assertSame(7, $xpath->query('//article//ul')->length);
+        $this->assertSame(38, $xpath->query('//article//li')->length);
+        $texts = $xpath->query('//main//h1/text() | //article//text()');
+        $text = implode(' ', array_map(fn ($node) => $node->textContent, iterator_to_array($texts)));
+        $text = trim(preg_replace('/\s+/u', ' ', $text));
+        $this->assertSame('ccf197a67e7c5532e72e1082ff08760254dc392c0621e466f48e7c0462ec20eb', hash('sha256', $text));
+        $this->assertDatabaseCount('site_pages', 0);
     }
 
     public function test_fresh_blank_editor_can_save_and_publish_each_empty_page(): void
@@ -98,6 +121,9 @@ class LegalPagesTest extends TestCase
             ->assertSet('data.body.content', [])->assertSee('website-content-editor-terms', false)
             ->call('saveDraft')->assertHasNoErrors();
         $this->assertSame([], app(SiteContent::class)->getDraft('terms')['body']['content']);
+        $editor->call('selectPage', 'creator-terms')->assertSet('data.title', 'Creator Partnership Terms & Conditions')
+            ->assertSet('data.body', SiteContentDefaults::for('creator-terms')['body'])
+            ->assertSee('website-content-editor-creator-terms', false)->call('saveDraft')->assertHasNoErrors();
         $editor->call('selectPage', 'privacy')->assertSet('data.title', 'Privacy policy')
             ->assertSet('data.body', $privacy)->assertSee('website-content-editor-privacy', false);
         $this->assertSame($privacy, app(SiteContent::class)->getDraft('privacy')['body']);
@@ -107,9 +133,11 @@ class LegalPagesTest extends TestCase
     {
         foreach (['business', 'creator', 'agency'] as $role) {
             $actor = User::factory()->create(['role' => $role]);
-            $this->actingAs($actor)->get('/admin/website-preview/privacy')->assertForbidden();
-            try { app(SiteContent::class)->publish($actor, 'terms', SiteContentDefaults::terms()); $this->fail('Non-admin published policy content.'); }
-            catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) { $this->assertSame(403, $exception->getStatusCode()); }
+            foreach (self::ROUTES as $slug => $url) {
+                $this->actingAs($actor)->get('/admin/website-preview/'.$slug)->assertForbidden();
+                try { app(SiteContent::class)->publish($actor, $slug, SiteContentDefaults::for($slug)); $this->fail('Non-admin published policy content.'); }
+                catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) { $this->assertSame(403, $exception->getStatusCode()); }
+            }
         }
         $this->assertDatabaseCount('site_pages', 0);
     }
@@ -145,7 +173,7 @@ class LegalPagesTest extends TestCase
     public function test_legacy_footer_settings_receive_new_labels_without_overwriting_authored_lists_or_writing_records(): void
     {
         $old = SiteContentDefaults::settings();
-        unset($old['footer']['privacy_label'], $old['footer']['terms_label']);
+        unset($old['footer']['privacy_label'], $old['footer']['terms_label'], $old['footer']['creator_terms_label']);
         $old['footer']['statement'] = 'Local voices. Global ambition.';
         $old['footer']['tagline'] = 'Authored footer tagline';
         $old['navigation'] = [['label' => 'Custom', 'url' => '#platform']];
@@ -155,6 +183,7 @@ class LegalPagesTest extends TestCase
             $this->assertArrayNotHasKey('statement', $settings['footer']);
             $this->assertSame('Privacy policy', $settings['footer']['privacy_label']);
             $this->assertSame('Terms & conditions', $settings['footer']['terms_label']);
+            $this->assertSame('Creator partnership terms', $settings['footer']['creator_terms_label']);
             $this->assertSame('Authored footer tagline', $settings['footer']['tagline']);
             $this->assertSame($old['navigation'], $settings['navigation']);
         }

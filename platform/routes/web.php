@@ -17,6 +17,7 @@ use App\Http\Middleware\SensitiveAuthResponse;
 use App\Http\Middleware\EnsureRole;
 use App\Livewire\BriefWizard;
 use App\Livewire\CreatorApplication;
+use App\Support\SiteContentDefaults;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -28,8 +29,9 @@ Route::get('/talk-to-us', [PartnerEnquiryController::class, 'create'])->middlewa
 Route::post('/talk-to-us', [PartnerEnquiryController::class, 'store'])->middleware(['guest', 'throttle:10,1'])->name('enquiries.store');
 Route::get('/privacy-policy', [WebsiteController::class, 'privacy'])->name('privacy');
 Route::get('/terms-and-conditions', [WebsiteController::class, 'terms'])->name('terms');
+Route::get('/creator-partnership-terms', [WebsiteController::class, 'creatorTerms'])->name('creator-terms');
 Route::get('/admin/website-preview/{page}', [WebsiteController::class, 'preview'])
-    ->whereIn('page', ['home', 'settings', 'privacy', 'terms'])->middleware('auth')->name('website.preview');
+    ->whereIn('page', ['home', 'settings', ...array_keys(SiteContentDefaults::LEGAL_PAGES)])->middleware('auth')->name('website.preview');
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [AuthController::class, 'login']);

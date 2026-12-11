@@ -86,7 +86,7 @@ class SiteContent
                 $rules['appearance.'.$accent] = ['required', 'string', 'regex:'.SiteAppearance::HEX_PATTERN];
             }
             $rules['contact.email'] = ['present', 'nullable', 'string', 'email:rfc', 'max:254'];
-        } elseif (in_array($slug, ['privacy', 'terms'], true)) {
+        } elseif (array_key_exists($slug, SiteContentDefaults::LEGAL_PAGES)) {
             $this->objectRules(['seo' => $defaults['seo'], 'title' => $defaults['title']], '', $rules);
             $rules['seo.title'][] = 'max:200';
             $rules['seo.description'][] = 'max:500';
@@ -179,7 +179,7 @@ class SiteContent
     private function editablePage(string $slug): SitePage
     {
         $defaults = SiteContentDefaults::for($slug);
-        $title = match ($slug) { 'home' => 'Home page', 'privacy' => 'Privacy policy', 'terms' => 'Terms & conditions', default => 'Site settings' };
+        $title = SiteContentDefaults::LEGAL_PAGES[$slug] ?? ($slug === 'home' ? 'Home page' : 'Site settings');
         SitePage::firstOrCreate(['slug' => $slug], ['title' => $title, 'draft_content' => $defaults]);
         return SitePage::where('slug', $slug)->lockForUpdate()->firstOrFail();
     }

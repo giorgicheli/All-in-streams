@@ -85,7 +85,7 @@ class WebsiteEditor extends Page
             return $schema->components(static::fields(SiteContentDefaults::settings()))->statePath('data');
         }
 
-        if (in_array($this->editingPage, ['privacy', 'terms'], true)) {
+        if (array_key_exists($this->editingPage, SiteContentDefaults::LEGAL_PAGES)) {
             $defaults = SiteContentDefaults::for($this->editingPage);
             return $schema->components([
                 Section::make('Search & sharing')->schema(static::fields($defaults['seo'], 'seo.'))->collapsible()->collapsed(),
@@ -116,7 +116,7 @@ class WebsiteEditor extends Page
     public function selectPage(string $page): void
     {
         $this->guardStaff();
-        abort_unless(in_array($page, ['home', 'settings', 'privacy', 'terms'], true), 404);
+        abort_unless(in_array($page, ['home', 'settings', ...array_keys(SiteContentDefaults::LEGAL_PAGES)], true), 404);
         $this->editingPage = $page;
         if ($page === 'home') $this->previewTarget = 'home';
         $this->revisionId = null;
