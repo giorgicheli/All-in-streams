@@ -47,6 +47,7 @@ class AdminPanelProvider extends PanelProvider
             ->pages([OperationsDashboard::class, WebsiteEditor::class, CreatorVideoSettings::class, MailSettings::class])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->renderHook('panels::head.end', fn () => new HtmlString('<style>.fi-body{background:#080d0e}.fi-sidebar,.fi-topbar{background:#0b1113}.fi-main{padding-top:2rem}.fi-logo{letter-spacing:-.035em}.fi-sidebar-item-active .fi-sidebar-item-button{border-left:3px solid #c4f853}.fi-section,.fi-ta{border-color:#263235!important}.fi-header-heading{letter-spacing:-.035em}</style>'))
+            ->renderHook('panels::head.end', fn () => view('filament.creator-directory-styles'))
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
